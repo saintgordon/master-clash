@@ -113,6 +113,9 @@ export class AudioEngine {
       // Sum bus receiving Option I / Option II (/ Option X)
       this.sumBus = this.ctx.createGain();
       this.sumBus.gain.value = 1.0;
+      // Upmix mono before the discrete splitter so Listen feeds both speakers.
+      this.sumBus.channelCount = 2;
+      this.sumBus.channelCountMode = 'explicit';
 
       // Stereo / Mono / Side matrix:
       // sumBus -> splitter(L, R) -> [mLL, mLR, mRL, mRR] -> merger(L, R) -> masterGain
@@ -165,7 +168,7 @@ export class AudioEngine {
       this.setMonitorMode(this.monitorMode, true);
     }
 
-    if (this.ctx.state === 'suspended') {
+    if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
       this.ctx.resume().catch(() => {});
     }
     return this.ctx;
@@ -512,7 +515,10 @@ export class AudioEngine {
       this.auditionSource = ctx.createBufferSource();
       this.auditionSource.buffer = buffer;
       this.auditionSource.connect(this.masterGain);
-      this.auditionSource.onended = () => this.stopAudition();
+      const source = this.auditionSource;
+      source.onended = () => {
+        if (this.auditionSource === source) this.stopAudition();
+      };
       this.auditionSource.start(0);
     } catch (e) {
       console.error(e);
@@ -522,6 +528,7 @@ export class AudioEngine {
 
   stopAudition() {
     if (this.auditionSource) {
+      this.auditionSource.onended = null;
       try { this.auditionSource.stop(); } catch { /* noop */ }
       try { this.auditionSource.disconnect(); } catch { /* noop */ }
       this.auditionSource = null;

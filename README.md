@@ -24,7 +24,7 @@ Drop a batch of master renders (or a whole folder) into your browser and judge t
   - Instant clickless `STEREO` / `MONO (M)` / `SIDE (S)` auditioning.
   - True dual-channel Left/Right peak + RMS VU meters (`ChannelSplitterNode`) with clip indicator and 48-band monochrome FFT spectrum.
 - **Blind Notes & Report Export:** Tag/write notes for Option I & Option II mid-round without knowing which file is which, and export a Markdown (`.md`) shootout report upon reveal.
-- **Smart Master Filtering & Recursive Folder Drop:** Filters for `MASTER` / `MASTERED` while excluding `UNMASTERED`, supports live re-filtering, recursive drag-and-drop folders, and optional local CLI `ffmpeg` companion mode.
+- **Smart Master Filtering & Recursive Folder Drop:** Browser imports accept all supported audio by default. Enable the optional filename filter for `MASTER` / `MASTERED` while excluding `UNMASTERED`. You can drop folders or select multiple files at once.
 
 ---
 

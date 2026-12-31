@@ -18,7 +18,8 @@ import {
   QUICK_NOTE_TAGS,
   generateMarkdownReport,
 } from './tournament.js';
-import { AudioEngine, decodeAudioDataSafe } from './audio-engine.js';
+import { AudioEngine, decodeAudioDataSafe } from './audio-engine.js?v=20261231-1';
+import { extractDroppedFiles } from './file-drop.js';
 
 const audio = new AudioEngine();
 const tournament = new TournamentEngine();
@@ -751,7 +752,7 @@ const App = {
 
     const existingKeys = new Set(this.state.allFileEntries.map((e) => e.key));
     for (const file of files) {
-      const key = `${file.name}__${file.size}__${file.lastModified}`;
+      const key = `${file.webkitRelativePath || file.name}__${file.size}__${file.lastModified}`;
       if (!existingKeys.has(key)) {
         existingKeys.add(key);
         this.state.allFileEntries.push({ key, file, track: null });
@@ -1868,63 +1869,6 @@ function downloadTextFile(content, filename, mime) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-/**
- * Recursively extract dropped files including nested directories via webkitGetAsEntry.
- */
-async function extractDroppedFiles(dataTransfer) {
-  if (!dataTransfer) return [];
-  const items = dataTransfer.items ? Array.from(dataTransfer.items) : [];
-  const hasEntries = items.some((item) => typeof item.webkitGetAsEntry === 'function');
-
-  if (!hasEntries) {
-    return dataTransfer.files ? Array.from(dataTransfer.files) : [];
-  }
-
-  const collected = [];
-  const walkEntry = (entry, depth = 0) =>
-    new Promise((resolve) => {
-      if (!entry || depth > 4) {
-        resolve();
-        return;
-      }
-      if (entry.isFile) {
-        entry.file(
-          (file) => {
-            collected.push(file);
-            resolve();
-          },
-          () => resolve()
-        );
-      } else if (entry.isDirectory) {
-        const reader = entry.createReader();
-        const readAll = () => {
-          reader.readEntries(
-            async (entries) => {
-              if (!entries.length) {
-                resolve();
-                return;
-              }
-              for (const child of entries) {
-                await walkEntry(child, depth + 1);
-              }
-              readAll();
-            },
-            () => resolve()
-          );
-        };
-        readAll();
-      } else {
-        resolve();
-      }
-    });
-
-  for (const item of items) {
-    const entry = item.webkitGetAsEntry?.();
-    if (entry) await walkEntry(entry, 0);
-  }
-  return collected;
 }
 
 /**
